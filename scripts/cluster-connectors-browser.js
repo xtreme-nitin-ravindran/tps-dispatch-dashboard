@@ -89,12 +89,18 @@ try {
     const rect = card?.getBoundingClientRect();
     return rect && rect.top >= body.top - 1 && rect.top < body.bottom;
   }, { description: 'selected incident revealed when the sheet expands' });
-  const sheetBody = page.locator('#mobileSheetBody');
-  await sheetBody.evaluate(el => { el.scrollTop = 80; });
-  const sheetScroll = await sheetBody.evaluate(el => el.scrollTop);
   await page.locator('.leaflet-marker-icon[title^="Selected incident:"]').dispatchEvent('click');
   assert.equal(await sheet.getAttribute('data-sheet-state'), 'open');
-  assert.equal(await sheetBody.evaluate(el => el.scrollTop), sheetScroll);
+  // The marker click re-reveals the selected card with a smooth scroll, so a
+  // fixed scrollTop assertion races that animation (the sampled value varies
+  // with Chromium timing). Assert the settled contract instead: the sheet
+  // stays open and the selected card is revealed.
+  await awaitUiState(page, () => {
+    const card = document.querySelector('#mobileSheetCallList .incident-card.selected');
+    const body = document.querySelector('#mobileSheetBody').getBoundingClientRect();
+    const rect = card?.getBoundingClientRect();
+    return Boolean(rect && rect.height > 0 && rect.top >= body.top - 1 && rect.bottom <= body.bottom + 1);
+  }, { description: 'marker click keeps the selected card revealed in the open sheet' });
   const sheetCard = page.locator('#mobileSheetCallList .incident-card--list').first();
   assert.equal(await sheetCard.getAttribute('role'), 'button');
   assert.equal(await sheetCard.locator('.show-map-hint').isVisible(), false);

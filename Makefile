@@ -7,8 +7,7 @@
 # The TTC capture deployment (Ansible + Compose + the e2e deploy test) moved to
 # the homelab repo in Story 79 (single-writer ownership); homelab owns
 # orchestration, credentials, and host glue, and this repo owns the producer
-# code, the build definition (deploy/Dockerfile), and the consumer. See
-# docs/homelab-deploy-handoff.md and the homelab repo's docs/sirento-ttc.md.
+# code, the build definition (deploy/Dockerfile), and the consumer.
 #
 # Recipes use real tab indentation (required by make).
 

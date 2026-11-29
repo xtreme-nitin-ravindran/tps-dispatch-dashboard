@@ -5,7 +5,7 @@
 ## Automated Data Updates
 
 - **Concourse** runs `scripts/tfs-etl.js` approximately every five minutes to fetch feeds, merge history, and prepare map locations. Road and TTC feeds are checked at most once every five minutes. Concourse is the single writer for the published incident snapshot (`data/current.json`); the GitHub Actions fallback scheduler was removed once Concourse became resilient enough to own the role outright.
-- Concourse uses code from **`main`** and publishes `data/current.json` (the incident snapshot) to **Cloudflare R2**. TTC geometry (`data/ttc-diversions.json`) is owned by the always-on continuous capture stack, not this scheduler (Story 79 single-writer ownership; see `docs/homelab-deploy-handoff.md`). The site reads both files directly, so data updates do not require a Pages deployment.
+- Concourse uses code from **`main`** and publishes `data/current.json` (the incident snapshot) to **Cloudflare R2**. TTC geometry (`data/ttc-diversions.json`) is owned by the always-on continuous capture stack, not this scheduler (Story 79 single-writer ownership). The site reads both files directly, so data updates do not require a Pages deployment.
 - Failed sources retain their last successful data and are marked unavailable. If both incident feeds fail, the existing snapshot is preserved.
 
 ### Published data and the R2 sink
@@ -33,7 +33,7 @@ independent continuous capture stack), no `serial_groups` lock is needed. An inc
 ETL failure fails the build, so the next timer tick retries it.
 
 Keep generated snapshots out of code commits. The snapshot on `dev` and `main` is a
-fixture; the live snapshot is in R2. Pipeline configuration lives in the homelab repo (`infra/concourse/pipelines/sirento-feeds.yml`, registered in its `pipelines.yaml`); the inline task was moved there per the sibling-repo contract (Story 79). See `docs/homelab-deploy-handoff.md`. The secret R2 keys are
+fixture; the live snapshot is in R2. Pipeline configuration lives in the homelab repo (`infra/concourse/pipelines/sirento-feeds.yml`, registered in its `pipelines.yaml`); the inline task was moved there per the sibling-repo contract (Story 79). The secret R2 keys are
 not pipeline vars: the task fetches them from Vault (AppRole login) in-task.
 
 Concourse does not build the test image or rerun repository checks: `main` has

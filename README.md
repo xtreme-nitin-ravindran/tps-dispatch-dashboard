@@ -121,9 +121,7 @@ Before pushing, run `npm run verify` (the canonical full-verification command) a
 - [ ] `git diff --check` passes.
 - [ ] `data/current.json` is unchanged unless intentionally modified.
 - [ ] For changes to the TTC GTFS-RT vehicle-capture stack, the host-level
-      deployment test passes (homelab repo:
-      `infra/scripts/sirento-e2e.sh`; see the homelab repo's
-      `docs/e2e-test.md` and this repo's `docs/homelab-deploy-handoff.md`).
+      deployment test passes.
 
 ## Testing and Validation
 
@@ -169,8 +167,8 @@ The checks and test suites are outlined below:
   | `INFRA-LINT` | ESLint, Ruff, ShellCheck, and syntax checks |
 - **Frontend asset bumps:** Run `npm run bump:asset-version -- --asset <tag> --cache <sirento-shell-vN>` on the host because it mutates source files; the Docker wrapper mounts those files read-only. Then run the asset-version agreement test through the Docker wrapper and inspect the diff. Repository validation remains in Docker.
 - **Development snapshot:** Generate local data for manual testing. This is not a validation check. See [snapshot generation](docs/validation.md#generate-a-development-snapshot).
-- **Concourse worker validation:** The incident `update-and-publish` task lives in the homelab repo (`infra/concourse/tasks/sirento-feeds-update.*`). To verify a change, run it against the real worker with `fly execute` before promotion; see [homelab `docs/concourse.md`](../homelab/docs/concourse.md) for the canonical setup and verification guide.
-- **TTC GTFS-RT vehicle-capture test:** Deploy the TTC capture stack to an SSH-reachable host and verify it end-to-end. The deploy orchestration and its host-level e2e test live in the homelab repo since Story 79 (single-writer ownership); see [the cross-repo deploy handoff](docs/homelab-deploy-handoff.md) and the homelab repo's `docs/e2e-test.md`.
+- **Concourse worker validation:** The incident `update-and-publish` task and its scheduler configuration moved to the deployment repository in Story 79 (single-writer ownership). To verify a producer change, run it against the real worker with `fly execute` before promotion.
+- **TTC GTFS-RT vehicle-capture test:** Deploy the TTC capture stack to an SSH-reachable host and verify it end-to-end. The deploy orchestration and its host-level e2e test live in the deployment repository since Story 79 (single-writer ownership).
 
 ## Web Notifications
 
@@ -204,7 +202,7 @@ Automation validates code changes and keeps the dashboard’s public data curren
 - Failed checks stop promotion. Do not bypass protection or push application code directly to **`main`**.
 - Publishes coverage badges and reports to the generated **`coverage`** branch; do not use it for development.
 - See [data pipeline details](docs/data-pipeline.md) and [coverage reporting](docs/validation.md#test-coverage).
-- Dependabot watches `npm`, the Docker test image (`docker/Dockerfile.test`), and the pinned GitHub Actions. Minor and patch bumps for `npm` and `github-actions` auto-merge through `.github/workflows/dependabot-auto-merge.yml`, while major bumps stay open for manual review; the `docker` ecosystem never auto-merges. The Ansible collection for the TTC deploy role is watched by the homelab repo's Dependabot (Story 79 moved the role there). The Concourse scheduler and its task moved to the homelab repo in the same story, so this repo no longer carries a Concourse Node image tag or a node-drift guard.
+- Dependabot watches `npm`, the Docker test image (`docker/Dockerfile.test`), and the pinned GitHub Actions. Minor and patch bumps for `npm` and `github-actions` auto-merge through `.github/workflows/dependabot-auto-merge.yml`, while major bumps stay open for manual review; the `docker` ecosystem never auto-merges. The Ansible collection for the TTC deploy role, the Concourse scheduler, and its task moved to the deployment repository in Story 79 (single-writer ownership), so this repo no longer carries a Concourse Node image tag or a node-drift guard.
 
 ### Data storage
 
@@ -218,12 +216,100 @@ Automation validates code changes and keeps the dashboard’s public data curren
 The continuous TTC GTFS-RT vehicle-capture collector/processor runs as a Docker
 Compose stack on a Linux host. Story 79 (single-writer ownership) split the
 concerns: this repo owns the producer code, the build definition
-(`deploy/Dockerfile`), and the consumer; the **homelab repo** owns the
-deployment orchestration (Compose + Ansible), credentials, and the host-level
-e2e test, referencing this repo by contract paths. See
-[docs/homelab-deploy-handoff.md](docs/homelab-deploy-handoff.md) for the boundary
-and the move manifest; the homelab repo's `docs/sirento-ttc.md` and
-`docs/e2e-test.md` cover the runbook and the deployment test.
+(`deploy/Dockerfile`), and the consumer; the deployment repository owns the
+orchestration (Compose + Ansible), credentials, and the host-level e2e test,
+referencing this repo by contract paths.
+
+## Windows WSL operator box
+
+The Surface's Ubuntu WSL2 box is a **dev/edit/gate machine** for this repo:
+git + the Docker-backed validation wrapper + the host-side rendered-browser
+suites. Docker here is native `docker-ce` inside WSL (no Docker Desktop or
+Rancher Desktop needed). Host Node only drives the `npm` entrypoints — the
+canonical test toolchain runs inside the pinned Docker test image, and the
+Playwright browser suites run on the host (see
+[docs/browser-tests.md](docs/browser-tests.md)).
+
+### One-time setup
+
+```sh
+# 1. User-local PATH for the pinned Node toolchain (no sudo toolchain).
+cat >> ~/.bashrc << 'EOF'
+# tps-dispatch-dashboard user-local Node (host-side browser suites + asset bumps)
+export PATH="$HOME/.local/node/bin:$PATH"
+EOF
+mkdir -p ~/.local/node
+```
+
+### Toolchain (user-local, version-pinned to the repo)
+
+```sh
+# Node: the exact major the Docker test image pins (node:26-bookworm) —
+# here pinned to the latest 26.x LTS, checksum-verified against the dist
+# SHASUMS256.txt.
+curl -fsSL -o /tmp/node.tar.xz https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.xz
+curl -fsSL -o /tmp/node-shas https://nodejs.org/dist/v26.13.1/SHASUMS256.txt
+expected=$(grep ' node-v26.13.1-linux-x64.tar.xz$' /tmp/node-shas | cut -d' ' -f1)
+[ "$expected" = "$(sha256sum /tmp/node.tar.xz | cut -d' ' -f1)" ] || exit 1
+rm -rf ~/.local/node && mkdir -p ~/.local/node && tar -xJf /tmp/node.tar.xz -C ~/.local/node --strip-components=1
+
+# Playwright + Chromium: test-only, installed once without touching
+# package.json or package-lock.json (docs/browser-tests.md).
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+```
+
+The only sudo step is Playwright's Chromium system libraries
+(`libnspr4`/`libnss3`/...); run it in an interactive shell because it asks
+for your password:
+
+```sh
+npx playwright install-deps chromium
+```
+
+Then prove the box: `npm run verify:fast` (the first run builds the Docker
+test image), then `npm run test:browser` for the rendered-browser suites.
+
+### WSL gotchas
+
+- **Broken credential helper from the Windows-side Rancher Desktop (or Docker
+  Desktop) install.** Its `linux/bin` dir leaks into WSL's PATH via interop,
+  including a `docker-credential-secretservice` that can't load `libsecret`
+  here; docker then fails registry metadata loads with
+  `error getting credentials - err: exit status 127`. Shadow it with a no-op
+  helper (docker falls back to anonymous access; already applied on this box):
+
+  ```sh
+  cat > ~/.local/bin/docker-credential-secretservice << 'EOF'
+  #!/bin/sh
+  cat > /dev/null
+  exit 0
+  EOF
+  chmod +x ~/.local/bin/docker-credential-secretservice
+  ```
+- **VPN MTU breaks image pulls and builds.** With the VPN up, `eth0` drops to
+  MTU 1280 while the docker bridges stay at 1500, so container TLS handshakes
+  time out. Pin the daemon's default MTU once (harmless when the VPN is off;
+  already applied on this box):
+
+  ```sh
+  sudo tee /etc/docker/daemon.json > /dev/null << 'EOF'
+  { "mtu": 1280 }
+  EOF
+  sudo systemctl restart docker
+  ```
+- **Transient registry EOFs on the first image build.** With the VPN up, the
+  initial `scripts/docker-test.sh --ensure-image` can fail per-image with
+  `failed to resolve source metadata for <image>: EOF`. `docker pull` each
+  named image once and rerun — the retries succeed and the build then layers
+  fine. Registry flakiness, not a repo defect.
+- **PATH in fresh shells:** the terminal tooling may spawn non-login shells
+  that skip `.bashrc` — prefix `PATH="$HOME/.local/node/bin:$PATH"` if
+  `node` or `npm` doesn't resolve.
+- **VPN interference + the dpkg lock:** NordVPN's DNS/proxy can serve stale apt
+  indexes, and `unattended-upgrades` holds `/var/lib/dpkg/lock-frontend` while
+  it runs — pause the VPN for apt fetches, and wait out `unattended-upgrades`
+  rather than removing the dpkg lock.
 
 ## Attribution
 
