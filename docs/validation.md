@@ -309,7 +309,7 @@ validation.
 deployment test; that test lives in the homelab repo since Story 79 (single-writer
 ownership): it deploys the Compose stack via Ansible and needs live R2
 credentials, so it is a separate, manually-run check. See the homelab repo's
-`docs/e2e-test.md` and this repo's [cross-repo deploy handoff](homelab-deploy-handoff.md).
+`docs/e2e-test.md`.
 
 ### Fast inner-loop verification
 
@@ -409,4 +409,4 @@ test image, CI, or the browser suites — it drives `ssh`/`ansible-playbook` dir
 and needs live R2 credentials plus a booted host. Run it at story completion
 alongside (not instead of) `npm run verify`; see the homelab repo's
 `docs/e2e-test.md` for the phase breakdown, environment-variable table, and failure
-diagnosis, and this repo's [cross-repo deploy handoff](homelab-deploy-handoff.md).
+diagnosis.

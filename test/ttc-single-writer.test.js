@@ -10,7 +10,7 @@ import { TTC_GEOMETRY_KEY } from "../src/ttc/runtime.js";
 // the key (through the injected R2 sink); the incident schedulers (Concourse +
 // GitHub Actions) publish only data/current.json, and the frontend only
 // consumes the key as a fetch URL. The deployment orchestration that runs the
-// stack lives in the homelab repo (see docs/homelab-deploy-handoff.md), so
+// stack lives in the homelab repo, so
 // nothing in this repository's schedulers, CI, or scripts may publish the key.
 //
 // These tests are structural: they read the mounted repository files and assert
@@ -77,7 +77,7 @@ test("[STORY-79] the projection never publishes: it validates, projects, and wri
 });
 
 test("[STORY-79] the schedulers and CI reference neither the key nor the retired writer step", async () => {
-  // The Concourse scheduler lives in homelab (docs/homelab-deploy-handoff.md);
+  // The Concourse scheduler lives in homelab;
   // this repo retains only the GitHub Actions schedulers.
   const files = [
     ...(await listFiles(".github", [".yml", ".yaml"]))
