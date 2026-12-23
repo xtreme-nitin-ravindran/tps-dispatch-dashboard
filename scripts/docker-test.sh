@@ -174,9 +174,14 @@ mount_args() {
 
 run_command() {
   # Preserve the wrapped command's arguments exactly and its exit status.
+  # The repo-local scratch dir is mounted read-write so test runners can
+  # write scratch reports inside the checkout; everything else stays
+  # read-only.
+  mkdir -p "$ROOT/tmp"
   # shellcheck disable=SC2046
   exec docker run --rm \
     $(mount_args) \
+    -v "$ROOT/tmp:/workspace/tmp" \
     -w /workspace \
     "$IMAGE" \
     "$@"

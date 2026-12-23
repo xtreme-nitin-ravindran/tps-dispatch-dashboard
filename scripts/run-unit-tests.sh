@@ -130,11 +130,12 @@ if [ "$MODE" = "coverage" ]; then
 elif [ "$MODE" = "gaps" ]; then
   # Coverage-gap diagnosis: run the same canonical suite with the lcov reporter
   # and print only the uncovered line/branch/function records, grouped by file.
-  # The scratch report lives under /tmp because the Docker test wrapper mounts
-  # the working tree read-only, so a destination inside the repository fails.
-  # $$ keeps nested or concurrent gaps runs from clobbering the shared report
-  # path (the outer suite itself spawns these runner tests).
-  REPORT="${TMPDIR:-/tmp}/sirento-coverage-gaps-$$.lcov"
+  # The scratch report lives in the repo-local tmp/ directory (mounted
+  # read-write by the Docker test wrapper). $$ keeps nested or concurrent
+  # gaps runs from clobbering the shared report path (the outer suite itself
+  # spawns these runner tests).
+  mkdir -p "$ROOT/tmp"
+  REPORT="$ROOT/tmp/sirento-coverage-gaps-$$.lcov"
   rm -f "$REPORT"
   status=0
   # shellcheck disable=SC2086

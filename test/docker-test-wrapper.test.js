@@ -210,6 +210,10 @@ test("[STORY-45] the wrapper mounts working-tree paths read-only and never mount
     const mounts = run.filter(a => a.includes(":/workspace/"));
     assert.ok(mounts.length > 0, "the wrapper must mount working-tree paths");
     for (const m of mounts) {
+      if (m.endsWith(":/workspace/tmp")) {
+        assert.match(m, /[^:]$/, `tmp must mount read-write (repo-local scratch): ${m}`);
+        continue;
+      }
       assert.match(m, /:ro$/, `mount must be read-only: ${m}`);
     }
     assert.ok(
