@@ -374,8 +374,7 @@ test("[STORY-47] gaps mode selects the same files with the lcov reporter and pri
     const destination = gapsArgs.find(a => a.startsWith("--test-reporter-destination="));
     assert.ok(destination, "gaps must write the report to a scratch path");
     const reportPath = destination.split("=", 2)[1];
-    assert.ok(reportPath.startsWith("/"), "the report destination must be absolute");
-    assert.ok(!reportPath.startsWith(root + "/"), "the report must not live inside the read-only mounted tree");
+    assert.ok(reportPath.startsWith(root + "/tmp/"), "the report must live in the repo-local tmp/ scratch dir");
     assert.ok(!gapsArgs.includes("--test-coverage-lines=100"), "gaps is a diagnostic, not the coverage gate");
     assert.deepEqual(gaps.stdout.trim().split("\n"), [
       "src/example.js: line 2 uncovered",

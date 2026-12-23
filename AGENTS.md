@@ -1,6 +1,13 @@
 # Repository workflow
 
 ## Branching and publication
+- **One session per checkout — claim it before any write.** Run
+  `scripts/checkout-lease.sh claim <agent-id>` at session start (it
+  fails if a lease is already held, and prints the holder) and
+  `scripts/checkout-lease.sh release <agent-id>` at close-out. A held
+  lease means another session owns this checkout: cut a fresh
+  worktree from the default branch instead of switching this
+  checkout's branch under another session.
 
 - Make code changes on `dev`. Do not commit or push application code directly to `main`.
 - Pushes to `dev` are promoted automatically through a protected PR only after required checks pass. Do not bypass branch protection or force push.

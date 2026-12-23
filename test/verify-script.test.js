@@ -102,7 +102,7 @@ test("[STORY-39C] the verify script runs the required checks in the documented o
     "env TZ=America/Los_Angeles",
     "npm run test:python",
     "npm run test:integration",
-    "env TZ=UTC NODE_V8_COVERAGE=/tmp/coverage npm run test:coverage"
+    "env TZ=UTC NODE_V8_COVERAGE=tmp/coverage npm run test:coverage"
   ];
   const positions = jobOrder.map(check => {
     const index = script.indexOf(check);
@@ -136,7 +136,7 @@ test("[STORY-45A] the verify script runs every container command through the wra
 });
 
 test("[STORY-39C] the verify script runs the coverage gate with the CI coverage environment", () => {
-  assert.match(script, /env TZ=UTC NODE_V8_COVERAGE=\/tmp\/coverage/);
+  assert.match(script, /env TZ=UTC NODE_V8_COVERAGE=tmp\/coverage/);
 });
 
 // --- Full-mode parallel scheduler -----------------------------------------
@@ -175,7 +175,7 @@ test("[STORY-39C] each full-mode job runs through the Docker wrapper with the ex
   assert.equal(byName["unit-los-angeles"], "env TZ=America/Los_Angeles npm test");
   assert.equal(byName.python, "npm run test:python");
   assert.equal(byName.integration, "npm run test:integration");
-  assert.equal(byName.coverage, "env TZ=UTC NODE_V8_COVERAGE=/tmp/coverage npm run test:coverage");
+  assert.equal(byName.coverage, "env TZ=UTC NODE_V8_COVERAGE=tmp/coverage npm run test:coverage");
 });
 
 test("[STORY-46] the scheduler launches every job through the wrapper", () => {

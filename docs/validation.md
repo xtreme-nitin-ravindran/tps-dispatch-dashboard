@@ -74,7 +74,7 @@ as the UTC unit-suite execution.
 After building the Docker image, run the same coverage command used by CI:
 
 ```bash
-scripts/docker-test.sh env TZ=UTC NODE_V8_COVERAGE=/tmp/coverage npm run test:coverage
+scripts/docker-test.sh env TZ=UTC NODE_V8_COVERAGE=tmp/coverage npm run test:coverage
 ```
 
 The coverage command can fail even when every test passes because the coverage gate

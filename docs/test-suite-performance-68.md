@@ -163,7 +163,7 @@ VERIFY_JOBS=1 npm run verify
 
 # Offline suite and coverage gate
 scripts/docker-test.sh env TZ=America/Los_Angeles npm test
-scripts/docker-test.sh env TZ=UTC NODE_V8_COVERAGE=/tmp/coverage npm run test:coverage
+scripts/docker-test.sh env TZ=UTC NODE_V8_COVERAGE=tmp/coverage npm run test:coverage
 
 # Browser suites with per-suite timing spans
 BROWSER_TIMING=json npm run test:browser
