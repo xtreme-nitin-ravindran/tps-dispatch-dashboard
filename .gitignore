@@ -1,30 +1,65 @@
-# Local Concourse credentials (at any directory level).
-values.yml
+# Canonical docs and machine-specific settings — never committed.
+/PRD.md
+/docs/SECURITY.md
+.zed/settings.json
 
-# Python test bytecode.
-__pycache__/
-*.pyc
-
-# Local Cloudflare Worker configuration and state may contain deployment identifiers.
-wrangler.toml
-.wrangler/
-.dev.vars*
-.env*
-
-# Installed packages and standalone TTC diagnostic output.
-node_modules/
-data/ttc-alerts.json
-data/ttc-alerts.json.tmp
-
-.cache/ttc/
-
-# Browser evidence, coverage reports and isolated physical-device previews.
-.cache/
-
-# Repository-root scratch directory (anchored so nested fixture paths are not ignored).
+# Repository scratch — the one in-repo directory for temporary work.
 /tmp/
 
-# TTC capture deployment credentials live in the homelab repo (Story 79);
-# nothing under deploy/ or scripts/ carries secrets in this repo anymore.
-/PRD.md
+# Local environment and secrets — machine-specific, never committed.
+.env
+.env.*
+!.env.example
+.pipeline.env
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+.coverage
+htmlcov/
+
+# Go
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+/vendor/
+*.prof
+coverage.out
+coverage.html
+
+# Node and web builds
+node_modules/
+.wrangler/
+
+# Caches
+.cache/
+/.cache/
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+.localized
+__MACOSX/
+.AppleDouble
+.LSOverride
+Icon?
+
+# Repository-specific rules follow.
+values.yml
+wrangler.toml
+.dev.vars*
+data/ttc-alerts.json
+data/ttc-alerts.json.tmp
+.cache/ttc/
 /NEXT.md

@@ -168,7 +168,7 @@ javascript-syntax|sh -c node --check src/app/app.js && find src scripts -name "*
 unit-los-angeles|env TZ=America/Los_Angeles npm test
 python|npm run test:python
 integration|npm run test:integration
-coverage|env TZ=UTC NODE_V8_COVERAGE=/tmp/coverage npm run test:coverage'
+coverage|env TZ=UTC NODE_V8_COVERAGE=tmp/coverage npm run test:coverage'
 
 # --- Parallel scheduler ----------------------------------------------------
 # Runs the full-mode jobs with bounded concurrency, capturing each job's output
@@ -358,7 +358,8 @@ reap_job() {
 }
 
 run_full_parallel() {
-  LOG_DIR=$(mktemp -d "${TMPDIR:-/tmp}/sirento-verify.XXXXXX")
+  mkdir -p "$ROOT/tmp"
+  LOG_DIR=$(mktemp -d "$ROOT/tmp/sirento-verify.XXXXXX")
 
   echo "==> Running full verification with up to $JOBS concurrent job(s)"
 
